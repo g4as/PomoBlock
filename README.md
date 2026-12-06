@@ -1,59 +1,59 @@
 # PomoBlock
 
-Mola vermeyi unutanlar için Windows'ta çalışan bir Pomodoro sayacı. Çalışma süresi (varsayılan **20 dakika**) bitince ekran **1 dakika** boyunca siyah bir kilit ekranıyla kapanır. Bu sürede ekranda yalnızca geri sayım görünür; klavye ve fare çalışmaz, uygulama kapatılamaz.
+A Pomodoro timer for Windows, for people who forget to take breaks. When the work period ends (**20 minutes** by default), the screen is covered by a black lock screen for **1 minute**. During that minute you only see a countdown: the keyboard and mouse don't work, and the app can't be closed.
 
-## Özellikler
+## Features
 
-- Çalışma süresi ve kilit süresi ayarlanabilir (varsayılan 20 dk / 60 sn)
-- Kilit ekranı: tam ekran, siyah arka plan, büyük geri sayım, **tüm monitörlerde**
-- Kilit sırasında:
-  - Bütün tuşlar ve fare engellenir (Alt+Tab, Alt+F4, Win tuşu, Ctrl+Esc, Ctrl+Shift+Esc dahil)
-  - Görev Yöneticisi kapatılır ve açılması engellenir
-  - Ctrl+Alt+Del menüsündeki *Kilitle*, *Oturumu kapat*, *Parolayı değiştir* ve *Görev Yöneticisi* seçenekleri gizlenir
-- Kilitlemeden 30 saniye önce bildirim gelir, işini kaydedebilirsin
-- Kilitten sonra yeni tur otomatik başlar (istersen kapatabilirsin)
-- Tek `.exe` dosyası; kurulum ve ek çalışma zamanı gerekmez (Windows'taki .NET Framework 4 yeterli)
+- Adjustable work and lock durations (default 20 min / 60 s)
+- Lock screen: full screen, black background, large countdown, on **every monitor**
+- During the lock:
+  - All keys and mouse input are blocked (including Alt+Tab, Alt+F4, the Windows key, Ctrl+Esc and Ctrl+Shift+Esc)
+  - Task Manager is closed and can't be opened
+  - The *Lock*, *Sign out*, *Change a password* and *Task Manager* options in the Ctrl+Alt+Del menu are hidden
+- A notification 30 seconds before the lock, so you can save your work
+- The next round starts automatically after the lock (can be turned off)
+- A single `.exe` with no installer and no extra runtime (the .NET Framework 4 that ships with Windows is enough)
 
-## Kullanım
+## Usage
 
-1. [Releases](../../releases) sayfasından `PomoBlock.exe` dosyasını indir ya da aşağıdaki gibi kendin derle.
-2. Çalıştır. Yönetici izni (UAC) istenir. İzin verirsen Görev Yöneticisi ve Ctrl+Alt+Del koruması da devreye girer. İzin vermezsen uygulama yine çalışır, ama bu iki koruma olmadan.
-3. **Başlat**'a bas.
+1. Download `PomoBlock.exe` from the [Releases](../../releases) page, or build it yourself (see below).
+2. Run it. Windows asks for administrator permission (UAC). If you allow it, the Task Manager and Ctrl+Alt+Del protections are turned on too. If you don't, the app still works, just without those two protections.
+3. Press **Start**.
 
-Denemek için test modu var: 5 saniye çalışma, ardından 10 saniye kilit.
+There is a test mode for trying it out: 5 seconds of work, then a 10-second lock.
 
 ```powershell
 .\bin\PomoBlock.exe --test
 ```
 
-## Derleme
+## Building
 
-Visual Studio veya .NET SDK gerekmez:
+No Visual Studio or .NET SDK needed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Çıktı: `bin\PomoBlock.exe`
+Output: `bin\PomoBlock.exe`
 
-## Güvenlik ağları
+## Safety nets
 
-Bir hata yüzünden bilgisayarın kilitli kalmaması için:
+So that a bug can never leave your computer locked:
 
-- Kilit, sayaçtan bağımsız bir zamanlayıcıyla süre dolduktan en geç 5 saniye sonra açılır. Arayüz donsa bile 10 saniye daha geçince süreç kendini kapatır.
-- Değiştirilen kayıt defteri değerlerinin eski hâli `HKCU\Software\PomoBlock\PolicyBackup` altına yedeklenir ve kilit bitince aynen geri yüklenir.
-- Uygulama kilit sırasında çökerse (ya da bilgisayar kapanırsa) ayarlar, PomoBlock bir sonraki açılışta geri yüklenir. O ana kadar Görev Yöneticisi kapalı kalır; düzeltmek için PomoBlock'u bir kez açıp kapatman yeterli.
+- A timer that is independent of the countdown unlocks the screen at most 5 seconds after the lock should end. If the UI is frozen, the process kills itself 10 seconds after that.
+- The original values of the registry settings it changes are backed up under `HKCU\Software\PomoBlock\PolicyBackup` and restored exactly when the lock ends.
+- If the app crashes during a lock (or the computer shuts down), the settings are restored the next time PomoBlock starts. Until then Task Manager stays disabled; opening and closing PomoBlock once fixes it.
 
-## Sınırlamalar (dürüst olalım)
+## Limitations (to be honest)
 
-Normal bir Windows uygulamasının engelleyemeyeceği bazı şeyler var:
+Some things can't be blocked by a regular Windows app:
 
-- **Ctrl+Alt+Del** Windows'un kendisi tarafından işlenir; hiçbir uygulama onu engelleyemez. PomoBlock bu menüdeki seçeneklerin çoğunu gizler, ama menü yine açılır ve sağ alttaki **güç düğmesi** (yeniden başlat/kapat) kalır.
-- Bilgisayarın fiziksel **güç düğmesi**.
-- Yönetici izni verilmezse Görev Yöneticisi koruması çalışmaz.
+- **Ctrl+Alt+Del** is handled by Windows itself and no app can block it. PomoBlock hides most options in that menu, but the menu still opens and the **power button** in the bottom-right corner (restart/shut down) remains.
+- The computer's physical **power button**.
+- Without administrator permission, the Task Manager protection doesn't work.
 
-Yani 1 dakikadan kaçmanın tek yolu bilgisayarı yeniden başlatmak. Bu da muhtemelen 1 dakikadan uzun sürer. 🙂
+So the only way out of that minute is to restart the computer, which probably takes longer than a minute. 🙂
 
-## Lisans
+## License
 
 [MIT](LICENSE)
