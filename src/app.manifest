@@ -4,7 +4,7 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- Yönetici olarak çalışınca Görev Yöneticisi ve Ctrl+Alt+Del seçenekleri kilit sırasında kapatılabilir. -->
+        <!-- Running as administrator lets the lock disable Task Manager and the Ctrl+Alt+Del options. -->
         <requestedExecutionLevel level="highestAvailable" uiAccess="false"/>
       </requestedPrivileges>
     </security>

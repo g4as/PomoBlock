@@ -1,6 +1,6 @@
-// PomoBlock - Çalışma süresi bitince ekranı kilitleyen Pomodoro sayacı.
-// MIT Lisansı. Derlemek için: build.ps1 (sadece Windows'taki .NET Framework 4 gerekir).
-// Not: Bu dosya C# 5 ile uyumlu yazılmıştır (Windows'la gelen csc.exe için).
+// PomoBlock - A Pomodoro timer that locks the screen when the work period ends.
+// MIT License. To build: build.ps1 (only needs the .NET Framework 4 that ships with Windows).
+// Note: this file is written in C# 5 so it compiles with the csc.exe bundled with Windows.
 
 using System;
 using System.Collections.Generic;
@@ -25,23 +25,23 @@ namespace PomoBlock
                 if (string.Equals(a, "--test", StringComparison.OrdinalIgnoreCase)) TestMode = true;
             }
 
-            // Tek örnek çalışsın.
+            // Allow only a single instance.
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "PomoBlock_SingleInstance_Mutex", out createdNew))
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show("PomoBlock zaten çalışıyor.", "PomoBlock", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("PomoBlock is already running.", "PomoBlock", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
-                // Önceki çalıştırma kilit sırasında çöktüyse ayarları geri al.
+                // If a previous run crashed during a lock, restore the settings.
                 PolicyGuard.RestoreAll();
 
                 Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e)
                 {
                     LockController.EmergencyRelease();
-                    MessageBox.Show("Beklenmeyen hata: " + e.Exception.Message, "PomoBlock", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Unexpected error: " + e.Exception.Message, "PomoBlock", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 };
                 AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e)
                 {
@@ -64,7 +64,7 @@ namespace PomoBlock
     }
 
     // ------------------------------------------------------------------
-    // Ana pencere: çalışma sayacı
+    // Main window: work timer
     // ------------------------------------------------------------------
     internal sealed class MainForm : Form
     {
@@ -111,7 +111,7 @@ namespace PomoBlock
             Controls.Add(statusLabel);
 
             Label l1 = new Label();
-            l1.Text = "Çalışma süresi (dk):";
+            l1.Text = "Work time (min):";
             l1.SetBounds(40, 148, 180, 24);
             Controls.Add(l1);
             workMinutes = new NumericUpDown();
@@ -121,7 +121,7 @@ namespace PomoBlock
             Controls.Add(workMinutes);
 
             Label l2 = new Label();
-            l2.Text = "Kilit süresi (sn):";
+            l2.Text = "Lock time (sec):";
             l2.SetBounds(40, 180, 180, 24);
             Controls.Add(l2);
             lockSeconds = new NumericUpDown();
@@ -130,14 +130,14 @@ namespace PomoBlock
             Controls.Add(lockSeconds);
 
             autoRepeat = new CheckBox();
-            autoRepeat.Text = "Kilitten sonra otomatik tekrar başlat";
+            autoRepeat.Text = "Automatically restart after the lock";
             autoRepeat.Checked = true;
             autoRepeat.SetBounds(40, 210, 300, 24);
             Controls.Add(autoRepeat);
 
-            startButton = MakeButton("Başlat", 40, 246);
+            startButton = MakeButton("Start", 40, 246);
             startButton.Click += delegate { if (running) Pause(); else Start(); };
-            resetButton = MakeButton("Sıfırla", 200, 246);
+            resetButton = MakeButton("Reset", 200, 246);
             resetButton.Click += delegate { Pause(); ResetTimer(); };
 
             tray = new NotifyIcon();
@@ -152,7 +152,7 @@ namespace PomoBlock
 
             if (Program.TestMode)
             {
-                statusLabel.Text = "TEST MODU: 5 sn çalışma, 10 sn kilit";
+                statusLabel.Text = "TEST MODE: 5 s work, 10 s lock";
                 autoRepeat.Checked = false;
                 Shown += delegate { Start(); };
             }
@@ -186,7 +186,7 @@ namespace PomoBlock
             remaining = WorkDuration;
             warned = false;
             UpdateLabel();
-            if (!Program.TestMode) statusLabel.Text = completedCount > 0 ? ("Tamamlanan: " + completedCount) : "Hazır";
+            if (!Program.TestMode) statusLabel.Text = completedCount > 0 ? ("Completed: " + completedCount) : "Ready";
         }
 
         private void Start()
@@ -195,9 +195,9 @@ namespace PomoBlock
             workEndUtc = DateTime.UtcNow + remaining;
             running = true;
             tick.Start();
-            startButton.Text = "Duraklat";
+            startButton.Text = "Pause";
             workMinutes.Enabled = lockSeconds.Enabled = false;
-            if (!Program.TestMode) statusLabel.Text = "Çalışma zamanı";
+            if (!Program.TestMode) statusLabel.Text = "Focus time";
         }
 
         private void Pause()
@@ -207,9 +207,9 @@ namespace PomoBlock
             if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
             running = false;
             tick.Stop();
-            startButton.Text = "Devam";
+            startButton.Text = "Resume";
             workMinutes.Enabled = lockSeconds.Enabled = true;
-            if (!Program.TestMode) statusLabel.Text = "Duraklatıldı";
+            if (!Program.TestMode) statusLabel.Text = "Paused";
         }
 
         private void OnTick(object sender, EventArgs e)
@@ -219,7 +219,7 @@ namespace PomoBlock
             if (!warned && remaining.TotalSeconds <= WarnSeconds && WorkDuration.TotalSeconds > WarnSeconds)
             {
                 warned = true;
-                tray.ShowBalloonTip(5000, "PomoBlock", WarnSeconds + " saniye sonra ekran kilitlenecek. İşini kaydet!", ToolTipIcon.Warning);
+                tray.ShowBalloonTip(5000, "PomoBlock", WarnSeconds + " seconds until the screen locks. Save your work!", ToolTipIcon.Warning);
             }
             if (remaining <= TimeSpan.Zero)
             {
@@ -235,10 +235,10 @@ namespace PomoBlock
 
         private void BeginLock()
         {
-            statusLabel.Text = "Mola!";
-            LockController.Run(LockDuration);   // kilit bitene kadar burada bekler (modal)
+            statusLabel.Text = "Break!";
+            LockController.Run(LockDuration);   // blocks here until the lock ends (modal)
             completedCount++;
-            startButton.Text = "Başlat";
+            startButton.Text = "Start";
             workMinutes.Enabled = lockSeconds.Enabled = true;
             ResetTimer();
             if (Program.TestMode) { Close(); return; }
@@ -278,7 +278,7 @@ namespace PomoBlock
     }
 
     // ------------------------------------------------------------------
-    // Kilit ekranı yönetimi
+    // Lock screen management
     // ------------------------------------------------------------------
     internal static class LockController
     {
@@ -301,7 +301,7 @@ namespace PomoBlock
             InputBlocker.Install();
             KillTaskManager();
 
-            // Sayaç mantığından bağımsız güvenlik ağı: süre + 5 sn sonra her durumda kilidi aç.
+            // Safety net independent of the countdown logic: always unlock at duration + 5 s.
             failsafe = new System.Threading.Timer(FailsafeCallback, null, duration + TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(-1));
 
             Cursor.Hide();
@@ -319,7 +319,7 @@ namespace PomoBlock
             uiTimer.Start();
             OnUiTick(null, EventArgs.Empty);
 
-            // Kilit bitene kadar mesaj döngüsü çalıştır.
+            // Pump messages until the lock ends.
             try
             {
                 while (locked)
@@ -370,11 +370,11 @@ namespace PomoBlock
 
         private static void FailsafeCallback(object state)
         {
-            // Arka plan iş parçacığı: UI ne yaparsa yapsın girişi geri ver.
+            // Background thread: give input back no matter what the UI is doing.
             locked = false;
             InputBlocker.Disable();
             try { PolicyGuard.RestoreAll(); } catch { }
-            // UI 10 sn içinde toparlanmazsa işlemi sonlandır (kullanıcı asla kilitli kalmasın).
+            // If the UI does not recover within 10 s, kill the process (never leave the user locked).
             Thread.Sleep(10000);
             if (forms.Count > 0)
             {
@@ -439,7 +439,7 @@ namespace PomoBlock
             {
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= 0x00000008; // WS_EX_TOPMOST
-                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW (Alt+Tab listesinde görünmez)
+                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW (hidden from the Alt+Tab list)
                 return cp;
             }
         }
@@ -506,11 +506,11 @@ namespace PomoBlock
     }
 
     // ------------------------------------------------------------------
-    // Klavye ve fare engelleme (low-level hook)
+    // Keyboard and mouse blocking (low-level hooks)
     // ------------------------------------------------------------------
     internal static class InputBlocker
     {
-        // Delegeler statik alanda tutulmalı, yoksa GC toplar ve hook çöker.
+        // Delegates must live in static fields, otherwise the GC collects them and the hook crashes.
         private static readonly Native.LowLevelProc keyboardProc = KeyboardHook;
         private static readonly Native.LowLevelProc mouseProc = MouseHook;
         private static IntPtr keyboardHook = IntPtr.Zero;
@@ -536,21 +536,21 @@ namespace PomoBlock
 
         private static IntPtr KeyboardHook(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            if (nCode >= 0 && active) return (IntPtr)1;   // tüm tuşları yut
+            if (nCode >= 0 && active) return (IntPtr)1;   // swallow every key
             return Native.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
         }
 
         private static IntPtr MouseHook(int nCode, IntPtr wParam, IntPtr lParam)
         {
-            if (nCode >= 0 && active) return (IntPtr)1;   // tüm fare olaylarını yut
+            if (nCode >= 0 && active) return (IntPtr)1;   // swallow every mouse event
             return Native.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
         }
     }
 
     // ------------------------------------------------------------------
-    // Ctrl+Alt+Del menüsündeki kaçış yollarını geçici olarak kapatır.
-    // Sadece kendi değiştirdiği değerleri kaydeder ve aynen geri yükler.
-    // Yönetici yetkisi yoksa sessizce atlanır.
+    // Temporarily disables the escape routes in the Ctrl+Alt+Del menu.
+    // Backs up only the values it changes and restores them exactly.
+    // Silently skipped when not running as administrator.
     // ------------------------------------------------------------------
     internal static class PolicyGuard
     {
